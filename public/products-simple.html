@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тест товаров</title>
+</head>
+<body>
+    <h1>Тестирование загрузки товаров</h1>
+    
+    <div id="status"></div>
+    <div id="products"></div>
+    <div id="categories"></div>
+    
+    <script>
+        async function testAPI() {
+            const statusDiv = document.getElementById('status');
+            
+            try {
+                // Тест 1: Проверка здоровья API
+                statusDiv.innerHTML = 'Тестирование API...<br>';
+                const healthResponse = await fetch('/api/health');
+                const healthData = await healthResponse.json();
+                statusDiv.innerHTML += `API здоровье: ${healthData.status}, БД: ${healthData.database}<br>`;
+                
+                // Тест 2: Загрузка товаров
+                statusDiv.innerHTML += 'Загрузка товаров...<br>';
+                const productsResponse = await fetch('/api/products');
+                if (!productsResponse.ok) {
+                    throw new Error(`Ошибка ${productsResponse.status}: ${productsResponse.statusText}`);
+                }
+                const products = await productsResponse.json();
+                statusDiv.innerHTML += `Загружено товаров: ${products.length}<br>`;
+                
+                // Показываем товары
+                const productsDiv = document.getElementById('products');
+                productsDiv.innerHTML = '<h2>Товары:</h2>';
+                products.forEach(product => {
+                    productsDiv.innerHTML += `
+                        <div style="border:1px solid #ccc; padding:10px; margin:5px;">
+                            <strong>${product.name}</strong><br>
+                            Цена: ${product.price} руб.<br>
+                            Категория: ${product.category_name || 'Нет'}
+                        </div>
+                    `;
+                });
+                
+                // Тест 3: Загрузка категорий
+                statusDiv.innerHTML += 'Загрузка категорий...<br>';
+                const categoriesResponse = await fetch('/api/products/categories');
+                const categories = await categoriesResponse.json();
+                
+                const categoriesDiv = document.getElementById('categories');
+                categoriesDiv.innerHTML = '<h2>Категории:</h2>';
+                categories.forEach(category => {
+                    categoriesDiv.innerHTML += `
+                        <div>${category.name} (${category.slug})</div>
+                    `;
+                });
+                
+            } catch (error) {
+                statusDiv.innerHTML = `Ошибка: ${error.message}<br>`;
+                console.error('Ошибка теста:', error);
+                
+                // Показать подробности ошибки
+                const productsDiv = document.getElementById('products');
+                productsDiv.innerHTML = `
+                    <h3>Подробности ошибки:</h3>
+                    <pre>${error.stack}</pre>
+                `;
+            }
+        }
+        
+        // Запускаем тест при загрузке страницы
+        document.addEventListener('DOMContentLoaded', testAPI);
+    </script>
+</body>
+</html>
